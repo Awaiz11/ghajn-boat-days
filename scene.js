@@ -388,7 +388,7 @@ const develop = () => { run(bright, film, b1, 1 / film.width, 1 / film.height); 
 const mouse = { x: 0, y: 0, sx: 0, sy: 0 }; addEventListener('pointermove', e => { mouse.x = e.clientX / W * 2 - 1; mouse.y = e.clientY / H * 2 - 1; }, { passive: true });
 /* quality rungs: r = share of the screen's pixels each way, aa = smoothing, m = mirror size, me = mirror every n frames, sh = shadows every n frames, sm = shadow map */
 const RUNGS = [{ r: 1, aa: 4, m: .6, me: 1, sh: 1, sm: phone ? 2048 : 4096 }, { r: 1, aa: 2, m: .5, me: 1, sh: 2, sm: 2048 }, { r: 1, aa: 0, m: .42, me: 2, sh: 4, sm: 2048 }, { r: .86, aa: 0, m: .4, me: 2, sh: 4, sm: 2048 }, { r: .74, aa: 0, m: .38, me: 2, sh: 5, sm: 2048 }, { r: .62, aa: 0, m: .36, me: 3, sh: 6, sm: 1024 }]; const full = dpr; const asked = new URLSearchParams(location.search).get('q'); /* ?q=0 best, ?q=5 lightest */
-let rung = asked !== null ? clamp(+asked | 0, 0, 5) : phone ? 1 : 0, Q = RUNGS[rung], ready = 0; gl.shadowMap.autoUpdate = false;
+let rung = asked !== null ? clamp(+asked | 0, 0, 5) : phone ? 1 : 0, Q = RUNGS[rung], ready = 0, since = 0; gl.shadowMap.autoUpdate = false;
 const setRung = n => { rung = n; canvas.dataset.quality = n; Q = RUNGS[n]; dpr = Math.max(n < 3 ? Math.min(1, full) : .6, full * Q.r); if (film.samples !== Q.aa) { film.samples = Q.aa; film.dispose(); } if (sun.shadow.mapSize.x !== Q.sm) { sun.shadow.mapSize.setScalar(Q.sm); sun.shadow.map?.dispose(); sun.shadow.map = null; } size(); tock = 0; };
 const size = () => { W = innerWidth; H = innerHeight; gl.setPixelRatio(dpr); gl.setSize(W, H, false); const k = Q.m; rt.setSize(Math.max(2, W * dpr * k | 0), Math.max(2, H * dpr * k | 0)); const fw2 = W * dpr | 0, fh2 = H * dpr | 0; film.setSize(fw2, fh2); b1.setSize(fw2 >> 2, fh2 >> 2); b2.setSize(fw2 >> 2, fh2 >> 2); b3.setSize(fw2 >> 3, fh2 >> 3); b4.setSize(fw2 >> 3, fh2 >> 3); cam.aspect = W / H; fwMat.uniforms.px.value = H * dpr / 900; };
 let lastW = 0; const onSize = () => { if (innerWidth === lastW && Math.abs(innerHeight - H) < 120 && phone) return; lastW = innerWidth; size(); }; addEventListener('resize', onSize); onSize();
@@ -396,15 +396,15 @@ const WARM = C('#ffb765'), M4 = new T.Matrix4(), Q4 = new T.Quaternion(), E = ne
 let t = 0, last = 0, cur = null, intro = 0, seen = 0, prevX = 0, spd = 0, nextFw = 0, blink = 3, slow = 0, frames = 0, mix0 = { port: C('#e39a12') };
 /* before the scene fades in, time a few real frames and start on the rung this machine can hold */
 const px = new Uint8Array(4), tryOut = now => { const g = gl.getContext(), sync = () => g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); setRung(rung); draw(now); draw(now); sync(); const hid = boat.hidden; boat.hidden = false; for (; asked === null;) { for (let i = 0; i < 5; i++) draw(now); sync(); let ms = 1e3; for (let r = 0; r < 2; r++) { const a = performance.now(); for (let i = 0; i < 4; i++) draw(now); sync(); ms = Math.min(ms, (performance.now() - a) / 4); } if (ms < 24 || rung === RUNGS.length - 1) break; setRung(rung + 1); }
-  boat.hidden = hid; ready = 1; if (intro < 1) intro = 0; last = performance.now(); const all = [village, cliffs, lagoon, under, city, fw.m], was = all.map(o => o.visible); all.forEach(o => o.visible = true); gl.setRenderTarget(film); try { gl.compileAsync(scene, cam).catch(() => {}); } catch {} gl.setRenderTarget(null); all.forEach((o, i) => o.visible = was[i]); };
+  boat.hidden = hid; ready = 1; if (intro < 1) intro = 0; last = 0; since = performance.now(); const all = [village, cliffs, lagoon, under, city, fw.m], was = all.map(o => o.visible); all.forEach(o => o.visible = true); gl.setRenderTarget(film); try { gl.compileAsync(scene, cam).catch(() => {}); } catch {} gl.setRenderTarget(null); all.forEach((o, i) => o.visible = was[i]); };
 const frame = now => {
-  requestAnimationFrame(frame); if (document.hidden) return; if (!ready) tryOut(now); draw(now);
+  requestAnimationFrame(frame); if (document.hidden) return; if (!ready) return tryOut(now); draw(now); /* the test takes a moment, so the first real frame waits for a fresh clock */
 };
 const draw = now => {
-  const raw = (now - last) / 1000 || .016; last = now; const dt = Math.min(raw, .09);
+  const raw = last ? Math.max(0, (now - last) / 1000) : .016; last = now; const dt = Math.min(raw, .09);
   if (boat.hidden || ready && document.documentElement.classList.contains('open')) return;
   /* if frames still come late, step down one rung */
-  if (ready && asked === null && raw < .3 && ++frames > 20) { slow = slow * .94 + Math.min(raw, .06) * .06; if (slow > .034 && rung < RUNGS.length - 1) { setRung(rung + 1); frames = 0; slow = .016; } }
+  if (ready && asked === null && raw < .3 && now - since > 5000 && document.hasFocus() && ++frames > 20) { slow = slow * .94 + Math.min(raw, .06) * .06; if (slow > .034 && rung < RUNGS.length - 1) { setRung(rung + 1); frames = 0; slow = .016; } }
   tock++; gl.shadowMap.needsUpdate = tock < 4 || tock % Q.sh === 0;
   t += calm ? 0 : dt; U.t.value = t;
   const goal = boat.story || 0; if (cur === null) { cur = goal; intro = calm || goal > .3 ? 1 : 0; } cur = calm ? goal : mix(cur, goal, 1 - Math.exp(-dt * 4.2)); if (Math.abs(cur - goal) < .0004) cur = goal;
