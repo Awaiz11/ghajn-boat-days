@@ -57,11 +57,17 @@ $('#form').onsubmit = e => {
 };
 $('#again').onclick = () => { $('#done').hidden = true; $('#form').hidden = false; $('#trip').focus(); };
 
-/* ---------- menu ---------- */
-const menu = on => { document.body.classList.toggle('open', on); $('#menu').setAttribute('aria-expanded', on); $('#menu').textContent = on ? 'Close' : 'Menu'; };
-$('#menu').onclick = () => menu(!document.body.classList.contains('open'));
-$$('#nav a').forEach(a => a.addEventListener('click', () => menu(false)));
-addEventListener('keydown', e => e.key === 'Escape' && menu(false));
+/* ---------- the eye menu ---------- */
+const eye = $('#eye'), sheet = $('#sheet'), rest = [$('main'), $('.top'), $('footer')]; let opener = null;
+const menu = on => {
+  document.documentElement.classList.toggle('open', on); sheet.inert = !on; rest.forEach(e => e.inert = on);
+  eye.setAttribute('aria-expanded', on); eye.setAttribute('aria-label', on ? 'Close menu' : 'Menu'); $('#eyeword').textContent = on ? 'Close' : 'Menu';
+  if (on) { if (!$('#pics').children.length) $('#pics').innerHTML = [...new Set($$('[data-pic]').map(l => l.dataset.pic))].map((p, i) => `<img src="img/${p}.jpg" data-p="${p}" alt="" class="${i ? '' : 'on'}">`).join(''); sheet.querySelector('a').focus({ preventScroll: true }); }
+};
+$$('[data-menu]').forEach(b => b.onclick = () => { const on = sheet.inert; if (on) opener = b; menu(on); if (!on) opener?.focus({ preventScroll: true }); });
+$$('#sheet a').forEach(l => { l.addEventListener('click', () => menu(false)); for (const e of ['pointerenter', 'focus']) l.addEventListener(e, () => $$('#pics img').forEach(p => p.classList.toggle('on', p.dataset.p === l.dataset.pic))); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.inert) { menu(false); opener?.focus({ preventScroll: true }); } });
+const wink = () => { eye.classList.add('wink'); setTimeout(() => eye.classList.remove('wink'), 170); };
 
 /* ---------- island log: real coastline (Natural Earth), route, clock ---------- */
 const malta = [[14.55,35.89],[14.564,35.869],[14.568,35.846],[14.56,35.83],[14.55,35.836],[14.532,35.822],[14.528,35.814],[14.528,35.802],[14.51,35.807],[14.474,35.812],[14.424,35.824],[14.38,35.842],[14.362,35.866],[14.344,35.881],[14.344,35.912],[14.337,35.947],[14.334,35.962],[14.323,35.972],[14.334,35.982],[14.348,35.989],[14.362,35.993],[14.377,35.994],[14.37,35.984],[14.348,35.972],[14.427,35.966],[14.445,35.96],[14.478,35.937],[14.506,35.928],[14.514,35.92],[14.514,35.901],[14.521,35.9]];
@@ -78,7 +84,7 @@ const lerpAt = (arr, s) => { const i = Math.min(arr.length - 2, Math.floor(s)); 
 const stops = $$('[data-k]'); let marks = [];
 const measure = () => { marks = stops.map((s, i) => { const r = s.getBoundingClientRect(); return i ? r.top + scrollY + (innerWidth < 820 ? r.height * .68 : r.height / 2) - innerHeight / 2 : 0; }); };
 const story = () => { const y = scrollY; for (let i = 0; i < marks.length - 1; i++) if (y < marks[i + 1]) return i + Math.max(0, (y - marks[i]) / (marks[i + 1] - marks[i])); return marks.length - 1; };
-let ui = '';
+let ui = '', lastStop = 0;
 const tick = () => {
   const s = story(); boat.story = s;
   const i = Math.round(s), c = stops[i].dataset.ui === 'lite' ? '#fff' : '#08263f';
@@ -89,11 +95,11 @@ const tick = () => {
   const r = $('#solid').getBoundingClientRect(), v = innerHeight, foot = $('footer').getBoundingClientRect().top;
   boat.hidden = r.top < -v * .12 && r.bottom > v * 1.12;
   $('#log').classList.toggle('off', r.top < v && r.bottom > v * .3 || foot < v || innerWidth < 820 && s > 5.4);
-  const solidTop = scrollY > 24; /* once the page moves, the bar turns solid so nothing slides underneath the links */ $('.top').style.color = solidTop && !document.body.classList.contains('open') ? 'var(--ink)' : '';
-  $('.top').classList.toggle('bar', solidTop);
+  document.documentElement.classList.toggle('moved', scrollY > 90);
+  if (i !== lastStop) { lastStop = i; wink(); }
 };
 addEventListener('scroll', tick, { passive: true });
 new ResizeObserver(() => { measure(); tick(); }).observe(document.body); measure(); tick();
-/* the eye in the logo follows the pointer */
-addEventListener('pointermove', e => { const r = $('#mk').getBoundingClientRect(), a = Math.atan2(e.clientY - r.top, e.clientX - r.left); $('#mk').setAttribute('transform', `translate(${(Math.cos(a) * 4).toFixed(1)} ${(Math.sin(a) * 2).toFixed(1)})`); }, { passive: true });
+/* both small eyes follow the pointer */
+addEventListener('pointermove', e => { for (const b of [$('#mk'), $('#eye [data-ball]')]) { const r = b.getBoundingClientRect(), n = Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); b.setAttribute('transform', `translate(${(Math.cos(n) * 4).toFixed(1)} ${(Math.sin(n) * 1.8).toFixed(1)})`); } }, { passive: true });
 }

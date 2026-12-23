@@ -390,7 +390,7 @@ let t = 0, last = 0, cur = null, intro = 0, seen = 0, prevX = 0, spd = 0, nextFw
 const frame = now => {
   requestAnimationFrame(frame); if (document.hidden) return;
   const raw = (now - last) / 1000 || .016; last = now; const dt = Math.min(raw, .05);
-  if (boat.hidden) return;
+  if (boat.hidden || document.documentElement.classList.contains('open') && tock > 2) return;
   /* slow device: first make shadows, reflections and smoothing cheaper, and only then lower the resolution, never below the screen's own pixels */
   if (raw < .4 && ++frames > 40) { slow = slow * .95 + raw * .05; if (slow > .027 && tier < 5 && frames > 90) { tier++; frames = 0; slow = .016; if (tier === 1) { sun.shadow.mapSize.setScalar(2048); sun.shadow.map?.dispose(); sun.shadow.map = null; gl.shadowMap.autoUpdate = false; } if (tier === 2) { film.samples = 2; film.dispose(); } if (tier > 2) dpr = Math.max(1, dpr * .85); size(); } }
   tock++; if (tier) gl.shadowMap.needsUpdate = tock % 3 === 0 || tock < 4;

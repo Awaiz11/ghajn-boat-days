@@ -22,9 +22,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Rozha+One&display=swap">
 <style>
 :root{color-scheme:light;--ink:#08263f;--blue:#0f5fb8;--ochre:#f2b21b;--red:#d2281e;--maroon:#6f1f1a;--green:#17744a;--white:#fff;
---display:"Rozha One","Abril Fatface",Georgia,serif;--body:"Instrument Sans",system-ui,sans-serif;--gut:max(5vw,20px);--ui:var(--ink)}
+--display:"Rozha One","Abril Fatface",Georgia,serif;--body:"Instrument Sans",system-ui,sans-serif;--gut:max(5.4vw,88px);--ui:var(--ink)}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:96px;-webkit-text-size-adjust:100%}
+html{scroll-behavior:smooth;scroll-padding-top:20px;-webkit-text-size-adjust:100%}
 body{margin:0;background:#a9cfe0 linear-gradient(#7fb4d8,#ffdcb4 58%,#3f87a6 58.2%,#2a6f95) fixed;color:var(--ink);font:17px/1.55 var(--body);overflow-x:clip}
 h1,h2,h3,p,ul,figure,fieldset{margin:0;padding:0;border:0}
 h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1;text-wrap:balance}
@@ -41,15 +41,33 @@ button,input,select{font:inherit;color:inherit}
 #sea{position:fixed;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .9s;z-index:-1}
 #sea.on{opacity:1}
 
-/* top bar */
-.top{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px var(--gut);color:var(--ui);transition:color .5s}
+/* top bar: part of the first screen, it scrolls away with it */
+.top{position:absolute;inset:0 0 auto;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px var(--gut);color:#fff}
 .mark{font:400 1.95rem/1 var(--display);text-decoration:none;display:flex;align-items:center;gap:10px}
 .mark svg{width:42px;height:26px;overflow:visible}
 .top nav{display:flex;gap:30px;align-items:center;font-weight:550}
 .top nav a:not(.btn){text-decoration:none;padding:12px 0;background:linear-gradient(currentColor,currentColor) 0 calc(100% - 8px)/0 2px no-repeat;transition:background-size .3s}
 .top nav a:not(.btn):hover{background-size:100% 2px}
-.top{transition:color .5s,background-color .3s}.top.bar{background-color:#fffffffc;box-shadow:0 1px 0 #08263f1f,0 10px 30px -18px #08263f66}.open .top.bar{background-color:transparent}
-#menu{display:none}
+.top .small-menu{display:none}
+/* the eye: the boat's own eye becomes the menu once you set off */
+#eye{position:fixed;z-index:31;top:18px;right:calc((var(--gut) - 66px)/2);width:66px;height:66px;padding:0;border:3px solid #fff;border-radius:50%;background:var(--ochre);color:var(--ink);cursor:pointer;display:grid;place-content:center;justify-items:center;gap:1px;font:650 .8125rem/1 var(--body);box-shadow:0 10px 24px -8px #04162a99;opacity:0;visibility:hidden;transform:scale(.4);transition:transform .45s cubic-bezier(.3,1.5,.5,1),opacity .25s,visibility .25s,background .2s}
+.moved #eye,.open #eye{opacity:1;visibility:visible;transform:none}
+#eye:hover{background:#ffc63d}#eye:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:50%}
+#eye svg{width:42px;height:30px;overflow:visible;display:block}
+#eye .lid{transform-origin:21px 18px;transition:transform .16s}
+#eye.wink .lid{transform:scaleY(.06)}#eye .shut{opacity:0;transition:opacity .15s}.open #eye .shut{opacity:1}.open #eye .lid{opacity:0}
+#eye .brow{transition:transform .3s;transform-origin:21px 6px}#eye:hover .brow{transform:translateY(-2px)}
+/* the menu opens out of the eye */
+#sheet{position:fixed;inset:0;z-index:30;background:var(--blue);color:#fff;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);clip-path:circle(0 at var(--ex) var(--ey));visibility:hidden;transition:clip-path .7s cubic-bezier(.7,0,.2,1),visibility 0s .7s;--ex:calc(100% - var(--gut)/2);--ey:51px;overflow:auto}
+.open #sheet{clip-path:circle(150vmax at var(--ex) var(--ey));visibility:visible;transition:clip-path .8s cubic-bezier(.5,0,.2,1),visibility 0s}
+#sheet nav{display:flex;flex-direction:column;justify-content:center;gap:clamp(2px,1vh,12px);padding:30px var(--gut)}
+#sheet nav a{display:flex;align-items:baseline;gap:18px;width:fit-content;white-space:nowrap;text-decoration:none;font:400 clamp(2rem,min(4.6vw,8.6vh),4.4rem)/1.12 var(--display);transition:transform .35s,opacity .25s}
+#sheet nav a span{font:500 1rem/1.3 var(--body);opacity:.85}
+#sheet nav:hover a:not(:hover){opacity:.5}#sheet nav a:hover{transform:translateX(12px)}
+#sheet figure{position:relative;overflow:hidden}
+#sheet figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.06);transition:opacity .45s,transform 1.2s}
+#sheet figure img.on{opacity:1;transform:none}
+.open{overflow:hidden}
 /* the log: island, clock, place */
 .log{position:fixed;right:var(--gut);bottom:26px;z-index:15;display:grid;grid-template-columns:auto 118px;align-items:end;gap:14px;color:var(--ui);text-align:right;transition:color .5s,opacity .4s;pointer-events:none}
 .log.off{opacity:0}
@@ -63,6 +81,7 @@ button,input,select{font:inherit;color:inherit}
 .stop p{margin-top:20px;font-size:1.13rem;max-width:29rem}
 .stop.r{justify-content:flex-end}
 .lite{color:#fff}
+#closer{scroll-margin-top:0}
 #hero{min-height:100svh;align-items:flex-end;padding-bottom:clamp(34px,8vh,90px)}
 #hero>div{width:min(41rem,47vw)}
 #hero .go{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
@@ -163,14 +182,14 @@ footer li a{display:inline-block;padding:8px 0}
 
 @media(max-width:820px){
  body{font-size:16.5px}
- #menu{display:inline-flex;min-height:44px;padding:0 18px}
- .top{padding-block:12px}
- .top nav{position:fixed;inset:0;background:var(--blue);color:#fff;flex-direction:column;justify-content:center;gap:14px;font:400 2.4rem/1.1 var(--display);visibility:hidden;opacity:0;transition:opacity .25s,visibility .25s}
- .top nav .btn{font:650 1.05rem var(--body);margin-top:16px}
- .open .top nav{visibility:visible;opacity:1}
- .open .top{color:#fff}.mark,#menu{position:relative;z-index:2}
- .log{bottom:auto;top:70px;right:var(--gut);grid-template-columns:auto 62px;gap:10px}
- .log svg{width:62px}.log b{font-size:1.45rem}.log span{font-size:.85rem}
+ :root{--gut:20px}
+ .top{padding-block:12px}.top nav{display:none}.top .small-menu{display:inline-flex;min-height:44px;padding:0 18px}
+ #eye{top:14px;right:14px;width:62px;height:62px}
+ #sheet{grid-template-columns:minmax(0,1fr);--ex:calc(100% - 45px);--ey:45px}#sheet figure{display:none}
+ #sheet nav a{font-size:clamp(2.1rem,min(11vw,8vh),3.2rem);flex-direction:column;gap:0}
+ .moved .log{top:18px}
+ .log{bottom:auto;top:70px;right:auto;left:var(--gut);text-align:left;grid-template-columns:62px auto;gap:12px;transition:top .3s,opacity .4s}
+ .log svg{width:62px;order:-1}.log b{font-size:1.45rem}.log span{font-size:.85rem}
  .stop{align-items:flex-end;padding-block:120px 11svh;min-height:175svh}
  .stop.r{justify-content:flex-start}
  .stop p{font-size:1.04rem;margin-top:14px}
@@ -189,7 +208,7 @@ footer li a{display:inline-block;padding:8px 0}
 }
 @media(min-width:821px) and (max-width:1120px){
  #hero h1{font-size:5.6vw}#hero p{max-width:35vw;font-size:1rem}
- .top nav{gap:20px;font-size:.96rem}
+ .top nav{gap:18px;font-size:.96rem}
  #paint>div{width:min(24rem,42vw);padding:20px}
 }
 @media(min-width:821px) and (max-height:640px){
@@ -207,12 +226,29 @@ footer li a{display:inline-block;padding:8px 0}
   <a class="mark" href="#hero" aria-label="Għajn, back to the start">
     <svg viewBox="0 0 42 26" aria-hidden="true"><path d="M1 15C9 3 26 1 41 12 30 25 12 26 1 15Z" fill="#fff" stroke="#08263f" stroke-width="2.4"/><circle id="mk" cx="22" cy="13.4" r="6" fill="#0f5fb8" stroke="#08263f" stroke-width="2.4"/></svg>
     Għajn</a>
-  <button id="menu" class="btn" aria-expanded="false" aria-controls="nav">Menu</button>
-  <nav id="nav">
+  <nav aria-label="Main">
     <a href="#paint">Paint a boat</a><a href="#day">The day</a><a href="#trips">Trips</a><a href="#winds">Winds</a>
     <a class="btn" href="#book">Book seats</a>
   </nav>
+  <button class="btn small-menu" type="button" data-menu>Menu</button>
 </header>
+
+<button id="eye" type="button" data-menu aria-expanded="false" aria-controls="sheet" aria-label="Menu">
+  <svg viewBox="0 0 42 30" aria-hidden="true"><path class="brow" d="M3 11C12 0 29-1 39 7 29 3.5 13 4 3 11Z" fill="#d2281e"/><path class="shut" d="M3 16C12 25 30 25 39 15M9.5 21l-3 4M21 23v5M32 21l3 4" fill="none" stroke="#08263f" stroke-width="2.8" stroke-linecap="round"/><g class="lid"><path d="M2 19C10 8 27 6.5 40 16.5 30 28 12 29 2 19Z" fill="#fff" stroke="#08263f" stroke-width="2.6"/><g data-ball><circle cx="22" cy="17.7" r="5.9" fill="#0f5fb8" stroke="#08263f" stroke-width="2.4"/><circle cx="23.8" cy="16" r="1.4" fill="#fff"/></g></g></svg>
+  <span id="eyeword">Menu</span>
+</button>
+<div id="sheet" role="dialog" aria-modal="true" aria-label="Menu" inert>
+  <nav aria-label="Menu">
+    <a href="#hero" data-pic="full">Start <span>06:30, Marsaxlokk</span></a>
+    <a href="#paint" data-pic="eye">Paint a boat <span>pick her colours</span></a>
+    <a href="#day" data-pic="grotto">The day <span>once around the island</span></a>
+    <a href="#trips" data-pic="gold">Trips <span>from €55 a seat</span></a>
+    <a href="#closer" data-pic="deck">Look closer <span>eyes, seats and lights</span></a>
+    <a href="#winds" data-pic="full">Winds <span>they pick the route</span></a>
+    <a href="#book" data-pic="lights">Book seats <span>eight on board</span></a>
+  </nav>
+  <figure aria-hidden="true" id="pics"></figure>
+</div>
 
 <aside class="log" id="log" aria-hidden="true">
   <div><b id="clock">06:30</b><span id="place">Marsaxlokk</span></div>
